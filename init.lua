@@ -196,6 +196,9 @@ vim.o.confirm = true
 --  See `:help hlsearch`
 vim.keymap.set('n', '<Esc>', '<cmd>nohlsearch<CR>')
 
+-- Enter command mode with semicolon
+vim.keymap.set('n', ';', ':')
+
 -- [NEW from upstream] Diagnostic Config & Keymaps
 -- Previously this lived inside the LSP config function; upstream moved it here as a top-level config.
 -- See :help vim.diagnostic.Opts
@@ -369,6 +372,7 @@ require('lazy').setup({
         { '<leader>s', group = '[S]earch', mode = { 'n', 'v' } },
         { '<leader>t', group = '[T]oggle' },
         { '<leader>h', group = 'Git [H]unk', mode = { 'n', 'v' } }, -- Enable gitsigns recommended keymaps first
+        { '<leader>g', group = '[G]it (lazygit, diffview)' },
         { 'gr', group = 'LSP Actions', mode = { 'n' } },
       },
     },
@@ -409,8 +413,7 @@ require('lazy').setup({
       },
       { 'nvim-telescope/telescope-ui-select.nvim' },
 
-      -- Useful for getting pretty icons, but requires a Nerd Font.
-      { 'nvim-tree/nvim-web-devicons', enabled = vim.g.have_nerd_font },
+      -- Icons come from mini.icons (see the mini.nvim block), which stands in for nvim-web-devicons.
     },
     config = function()
       -- Telescope is a fuzzy finder that comes with a lot of different things that
@@ -534,6 +537,8 @@ require('lazy').setup({
     -- Main LSP Configuration
     'neovim/nvim-lspconfig',
     dependencies = {
+      -- JSON/YAML schemas (package.json, GitHub workflows, docker-compose, ...) for jsonls/yamlls
+      'b0o/schemastore.nvim',
       -- Automatically install LSPs and related tools to stdpath for Neovim
       -- Mason must be loaded before its dependents so we need to set it up here.
       -- NOTE: `opts = {}` is the same as calling `require('mason').setup({})`
@@ -726,6 +731,35 @@ require('lazy').setup({
         },
         -- LaTeX LSP; compiling is handled by vimtex (latexmk + zathura), not texlab
         texlab = {},
+
+        -- Python: basedpyright for types/navigation, ruff for lint (formatting via conform below)
+        basedpyright = {},
+        ruff = {},
+
+        -- Web
+        eslint = {},
+        html = {},
+        cssls = {},
+        tailwindcss = {},
+        jsonls = {
+          settings = {
+            json = { schemas = require('schemastore').json.schemas(), validate = { enable = true } },
+          },
+        },
+        yamlls = {
+          settings = {
+            yaml = {
+              schemaStore = { enable = false, url = '' }, -- use schemastore.nvim instead
+              schemas = require('schemastore').yaml.schemas(),
+            },
+          },
+        },
+
+        -- PHP / WordPress
+        intelephense = {},
+
+        -- Shell (bashls runs shellcheck automatically when it's installed)
+        bashls = {},
       }
 
       -- Ensure the servers and tools above are installed
@@ -738,6 +772,9 @@ require('lazy').setup({
       local ensure_installed = vim.tbl_keys(servers or {})
       vim.list_extend(ensure_installed, {
         -- You can add other tools here that you want Mason to install
+        'prettierd',
+        'shfmt',
+        'shellcheck',
       })
 
       -- Translates between lspconfig server names and mason package names
@@ -786,19 +823,24 @@ require('lazy').setup({
         lua = { 'stylua' },
         tex = { 'latexindent' }, -- system install (dnf: texlive-latexindent), not mason
         -- Conform can also run multiple formatters sequentially
-        python = { 'isort', 'black' },
+        -- ruff replaces isort + black: fix lint issues, sort imports, then format
+        python = { 'ruff_fix', 'ruff_organize_imports', 'ruff_format' },
+        sh = { 'shfmt' },
+        bash = { 'shfmt' },
         --
         -- You can use 'stop_after_first' to run the first available formatter from the list
-        javascript = { 'prettier' },
-        typescript = { 'prettier' },
-        typescriptreact = { 'prettier' },
-        jsx = { 'prettier' },
-        tsx = { 'prettier' },
-        -- You can also add other file types that prettier supports
-        css = { 'prettier' },
-        html = { 'prettier' },
-        json = { 'prettier' },
-        markdown = { 'prettier' },
+        -- prettierd is a resident prettier (much faster); falls back to prettier if missing
+        javascript = { 'prettierd', 'prettier', stop_after_first = true },
+        javascriptreact = { 'prettierd', 'prettier', stop_after_first = true },
+        typescript = { 'prettierd', 'prettier', stop_after_first = true },
+        typescriptreact = { 'prettierd', 'prettier', stop_after_first = true },
+        css = { 'prettierd', 'prettier', stop_after_first = true },
+        scss = { 'prettierd', 'prettier', stop_after_first = true },
+        html = { 'prettierd', 'prettier', stop_after_first = true },
+        json = { 'prettierd', 'prettier', stop_after_first = true },
+        jsonc = { 'prettierd', 'prettier', stop_after_first = true },
+        yaml = { 'prettierd', 'prettier', stop_after_first = true },
+        markdown = { 'prettierd', 'prettier', stop_after_first = true },
       },
     },
   },
@@ -963,6 +1005,11 @@ require('lazy').setup({
       -- - sd'   - [S]urround [D]elete [']quotes
       -- - sr)'  - [S]urround [R]eplace [)] [']
       require('mini.surround').setup()
+
+      -- Icons. mock_nvim_web_devicons() lets plugins that expect nvim-web-devicons
+      -- (telescope, trouble, neo-tree) use mini.icons instead.
+      require('mini.icons').setup()
+      MiniIcons.mock_nvim_web_devicons()
 
       -- Simple and easy statusline.
       --  You could remove this setup call if you don't like it,

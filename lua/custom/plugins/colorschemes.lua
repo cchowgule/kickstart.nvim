@@ -3,7 +3,7 @@ return {
   {
     'catppuccin/nvim', -- Plugin repository
     name = 'catppuccin', -- Plugin name
-    priority = 1000, -- Load order priority
+    lazy = true, -- not loaded until picked (still listed in :Telescope colorscheme)
     config = function()
       require('catppuccin').setup {
         flavour = 'mocha', -- Available flavors: latte, frappe, macchiato, mocha
@@ -23,7 +23,7 @@ return {
   -- Tokyo Night Theme
   {
     'folke/tokyonight.nvim', -- Plugin repository
-    priority = 1000, -- Load order priority
+    lazy = true, -- not loaded until picked (still listed in :Telescope colorscheme)
     opts = {
       style = 'night', -- Available styles: night, storm, day, moon
       transparent = false, -- Disable transparent background
@@ -37,7 +37,7 @@ return {
   -- Gruvbox Theme
   {
     'ellisonleao/gruvbox.nvim', -- Plugin repository
-    priority = 1000, -- Load order priority
+    lazy = true, -- not loaded until picked (still listed in :Telescope colorscheme)
     opts = {
       terminal_colors = true, -- Enable terminal colors
       contrast = '', -- Available contrasts: "hard", "soft", or ""
@@ -47,7 +47,7 @@ return {
   -- Nord Theme
   {
     'shaunsingh/nord.nvim', -- Plugin repository
-    priority = 1000, -- Load order priority
+    lazy = true, -- not loaded until picked (still listed in :Telescope colorscheme)
     config = function()
       vim.g.nord_contrast = true -- Enable contrast
       vim.g.nord_borders = false -- Disable borders
@@ -60,7 +60,7 @@ return {
   -- Kanagawa Theme
   {
     'rebelot/kanagawa.nvim', -- Plugin repository
-    priority = 1000, -- Load order priority
+    lazy = true, -- not loaded until picked (still listed in :Telescope colorscheme)
     opts = {
       theme = 'wave', -- Available themes: wave, dragon, lotus
       transparent = false, -- Disable transparent background
@@ -71,7 +71,7 @@ return {
   {
     'rose-pine/neovim', -- Plugin repository
     name = 'rose-pine', -- Plugin name
-    priority = 1000, -- Load order priority
+    lazy = true, -- not loaded until picked (still listed in :Telescope colorscheme)
     opts = {
       variant = 'moon', -- Available variants: auto, main, moon, dawn
     },
@@ -79,8 +79,8 @@ return {
 
   -- Nightfox Theme
   {
-    'EdenEast/nightfox.nvim', -- Plugin repository
-    priority = 1000, -- Load order priority
+    'EdenEast/nightfox.nvim', -- Plugin repository (carbonfox, the active scheme)
+    priority = 1000, -- load before other plugins so they pick up its colours
     opts = {
       options = {
         transparent = false, -- Disable transparent background
@@ -98,7 +98,7 @@ return {
   -- OneDark Theme
   {
     'navarasu/onedark.nvim', -- Plugin repository
-    priority = 1000, -- Load order priority
+    lazy = true, -- not loaded until picked (still listed in :Telescope colorscheme)
     opts = {
       style = 'dark', -- Available styles: dark, darker, cool, deep, warm, warmer
     },
@@ -107,7 +107,7 @@ return {
   -- Everforest Theme
   {
     'neanias/everforest-nvim', -- Plugin repository
-    priority = 1000, -- Load order priority
+    lazy = true, -- not loaded until picked (still listed in :Telescope colorscheme)
     config = function()
       require('everforest').setup {
         background = 'hard', -- Available backgrounds: hard, medium, soft

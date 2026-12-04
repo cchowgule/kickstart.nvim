@@ -5,7 +5,5 @@
 
 ---@module 'lazy'
 ---@type LazySpec
-return {
-  -- Enter command mode with semi-colon
-  vim.keymap.set('n', ';', ':'),
-}
+-- The ';' -> ':' keymap moved to the keymaps section of init.lua.
+return {}
