@@ -84,6 +84,9 @@ I hope you enjoy your Neovim journey,
 P.S. You can delete this when you're done too. It's your config now! :)
 --]]
 
+-- Enable faster startup by caching compiled Lua modules
+vim.loader.enable()
+
 -- Set <space> as the leader key
 -- See `:help mapleader`
 --  NOTE: Must happen before plugins are loaded (otherwise wrong leader will be used)
@@ -984,22 +987,56 @@ require('lazy').setup({
     'nvim-treesitter/nvim-treesitter',
     lazy = false,
     build = ':TSUpdate',
-    main = 'nvim-treesitter', -- Sets main module to use for opts
-    -- [[ Configure Treesitter ]] See `:help nvim-treesitter`
-    opts = {
-      ensure_installed = { 'bash', 'c', 'diff', 'html', 'lua', 'luadoc', 'markdown', 'markdown_inline', 'query', 'vim', 'vimdoc', 'latex' },
-      -- Autoinstall languages that are not installed
-      auto_install = true,
-      highlight = {
-        enable = true,
-        disable = { 'latex' }, -- vimtex provides syntax highlighting
-        -- Some languages depend on vim's regex highlighting system (such as Ruby) for indent rules.
-        --  If you are experiencing weird indenting issues, add the language to
-        --  the list of additional_vim_regex_highlighting and disabled languages for indent.
-        additional_vim_regex_highlighting = { 'ruby', 'lua' },
-      },
-      indent = { enable = true, disable = { 'ruby', 'lua' } },
-    },
+    branch = 'main',
+    -- [[ Configure Treesitter ]] See `:help nvim-treesitter-intro`
+    -- The `main` branch is a rewrite: setup() no longer takes ensure_installed/highlight/indent,
+    -- so parsers are installed and attached per buffer below (ported from upstream kickstart).
+    config = function()
+      local ts = require 'nvim-treesitter'
+
+      -- Ensure basic parsers are installed
+      ts.install { 'bash', 'c', 'diff', 'html', 'lua', 'luadoc', 'markdown', 'markdown_inline', 'query', 'vim', 'vimdoc', 'latex' }
+
+      -- Languages where treesitter highlighting stays off (vimtex provides LaTeX highlighting)
+      local no_highlight = { latex = true }
+      -- Languages that keep Vim's regex-based indent instead of treesitter's
+      local no_indent = { ruby = true, lua = true }
+
+      ---@param buf integer
+      ---@param language string
+      local function treesitter_try_attach(buf, language)
+        -- The buffer might be gone by the time an async parser install completes
+        if not vim.api.nvim_buf_is_valid(buf) then return end
+        -- Check if a parser exists and load it
+        if not vim.treesitter.language.add(language) then return end
+
+        if not no_highlight[language] then vim.treesitter.start(buf, language) end
+
+        -- Use treesitter indentation when the language has an indent query
+        if not no_indent[language] and vim.treesitter.query.get(language, 'indents') ~= nil then
+          vim.bo[buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+        end
+      end
+
+      local available_parsers = ts.get_available()
+      vim.api.nvim_create_autocmd('FileType', {
+        group = vim.api.nvim_create_augroup('kickstart-treesitter-attach', { clear = true }),
+        callback = function(args)
+          local buf, language = args.buf, vim.treesitter.language.get_lang(args.match)
+          if not language then return end
+
+          if vim.tbl_contains(ts.get_installed 'parsers', language) then
+            treesitter_try_attach(buf, language)
+          elseif vim.tbl_contains(available_parsers, language) then
+            -- Auto-install the parser, then attach once it is ready
+            ts.install(language):await(function() treesitter_try_attach(buf, language) end)
+          else
+            -- The parser may exist outside nvim-treesitter (e.g. bundled with Neovim)
+            treesitter_try_attach(buf, language)
+          end
+        end,
+      })
+    end,
     -- There are additional nvim-treesitter modules that you can use to interact
     -- with nvim-treesitter. You should go explore a few and see what interests you:
     --
