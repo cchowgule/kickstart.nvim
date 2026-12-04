@@ -163,7 +163,23 @@ vim.o.inccommand = 'split'
 vim.o.cursorline = true
 
 -- Minimal number of screen lines to keep above and below the cursor.
-vim.o.scrolloff = 10
+vim.o.scrolloff = 4
+
+-- scrolloff stops at end of file; keep the same margin there by scrolling past EOF.
+-- Useful when editing at the bottom of a file (e.g. Claude Code's Ctrl+G prompt).
+vim.api.nvim_create_autocmd({ 'CursorMoved', 'CursorMovedI', 'BufWinEnter' }, {
+  group = vim.api.nvim_create_augroup('scrolloff-past-eof', { clear = true }),
+  callback = function()
+    if vim.bo.buftype ~= '' or vim.api.nvim_win_get_config(0).relative ~= '' then return end
+    local height = vim.api.nvim_win_get_height(0)
+    local so = math.min(vim.o.scrolloff, math.floor((height - 1) / 2))
+    local below = height - vim.fn.winline()
+    if below >= so then return end
+    local view = vim.fn.winsaveview()
+    view.topline = math.min(view.topline + (so - below), vim.fn.line '.')
+    vim.fn.winrestview(view)
+  end,
+})
 
 -- if performing an operation that would fail due to unsaved changes in the buffer (like `:q`),
 -- instead raise a dialog asking if you wish to save the current file(s)
@@ -765,7 +781,7 @@ require('lazy').setup({
       end,
       formatters_by_ft = {
         lua = { 'stylua' },
-        tex = { 'latexindent' }, -- system install (apt), not mason
+        tex = { 'latexindent' }, -- system install (dnf: texlive-latexindent), not mason
         -- Conform can also run multiple formatters sequentially
         python = { 'isort', 'black' },
         --
