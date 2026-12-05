@@ -199,6 +199,18 @@ vim.keymap.set('n', '<Esc>', '<cmd>nohlsearch<CR>')
 -- Enter command mode with semicolon
 vim.keymap.set('n', ';', ':')
 
+-- Tabs: Shift+H / Shift+L go to the previous/next buffer (shown as tabs by mini.tabline).
+-- Same H/L idea as kitty (Ctrl+Shift+H/L) and Vimium in the browser.
+-- Real vim tab pages still use gt / gT. Splits use Ctrl+h/j/k/l (below).
+vim.keymap.set('n', '<S-h>', '<cmd>bprevious<CR>', { desc = 'Previous buffer (tab)' })
+vim.keymap.set('n', '<S-l>', '<cmd>bnext<CR>', { desc = 'Next buffer (tab)' })
+
+-- x / X delete characters without overwriting the clipboard (clipboard=unnamedplus means
+-- every delete would otherwise replace it). d, c and dd still copy, so dd + p moves lines.
+-- (s is left alone: mini.surround uses it as the prefix for sa/sd/sr.)
+vim.keymap.set({ 'n', 'x' }, 'x', '"_x', { desc = 'Delete char (keep clipboard)' })
+vim.keymap.set({ 'n', 'x' }, 'X', '"_X', { desc = 'Delete char before (keep clipboard)' })
+
 -- [NEW from upstream] Diagnostic Config & Keymaps
 -- Previously this lived inside the LSP config function; upstream moved it here as a top-level config.
 -- See :help vim.diagnostic.Opts
@@ -1005,6 +1017,9 @@ require('lazy').setup({
       -- - sd'   - [S]urround [D]elete [']quotes
       -- - sr)'  - [S]urround [R]eplace [)] [']
       require('mini.surround').setup()
+
+      -- Show open buffers as tabs along the top (Shift+H / Shift+L to switch)
+      require('mini.tabline').setup()
 
       -- Icons. mock_nvim_web_devicons() lets plugins that expect nvim-web-devicons
       -- (telescope, trouble, neo-tree) use mini.icons instead.
